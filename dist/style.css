@@ -351,13 +351,18 @@ h2{font-size:clamp(32px,3.6vw,46px);line-height:1.15;letter-spacing:-.035em}.sec
 .meeting-year-group>summary>.meeting-year{flex:1}
 
 /* A persistent blue cube mosaic toggles on each pointer entry. */
-.intro-photo-flip{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;isolation:isolate;perspective:900px}
-.intro-photo-back{position:absolute;inset:0;display:grid;grid-template-columns:repeat(18,minmax(0,1fr));grid-template-rows:repeat(18,minmax(0,1fr));pointer-events:none;transform-style:preserve-3d}
+.intro-photo-flip{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:visible;isolation:isolate;perspective:900px}
+.intro-photo-back{position:absolute;inset:0;display:grid;grid-template-columns:repeat(32,minmax(0,1fr));grid-template-rows:repeat(32,minmax(0,1fr));pointer-events:none;transform-style:preserve-3d;clip-path:circle(76% at 50% 50%);transition:clip-path 180ms ease}
 .portrait-cube{position:relative;display:block;opacity:0;background:linear-gradient(135deg,var(--cube-top,#4568ff),var(--blue));transform:translateY(-14px) rotateX(65deg) scale(.6);transform-origin:50% 70%;transition:opacity 280ms ease,transform 480ms cubic-bezier(.2,.65,.25,1)}
 .portrait-cube::before,.portrait-cube::after{content:"";position:absolute;inset:0;pointer-events:none}
 .portrait-cube::before{background:#152fb6;clip-path:polygon(calc(100% - var(--cube-depth)) 0,100% var(--cube-depth),100% 100%,calc(100% - var(--cube-depth)) calc(100% - var(--cube-depth)))}
 .portrait-cube::after{background:#1c3bda;clip-path:polygon(0 calc(100% - var(--cube-depth)),calc(100% - var(--cube-depth)) calc(100% - var(--cube-depth)),100% 100%,var(--cube-depth) 100%)}
-.intro-photo.is-cubed .portrait-cube{opacity:1;transform:translate3d(0,0,var(--cube-rise)) rotateX(0) scale(1.015);box-shadow:2px 3px 6px rgba(8,24,105,.3)}
-.intro-photo-back::before{content:"";position:absolute;inset:0;background:var(--blue);opacity:0;transition:opacity 220ms ease}
-.intro-photo.is-cubed .intro-photo-back::before{opacity:1;transition-delay:650ms}
-@media(prefers-reduced-motion:reduce){.portrait-cube,.intro-photo-back::before{transition:none!important;transition-delay:0ms!important}}
+.intro-photo.is-cubed .intro-photo-back{clip-path:circle(50% at 50% 50%);transition-delay:1050ms}
+.intro-photo.is-cubed .portrait-cube{opacity:1;transform:translate3d(0,0,var(--cube-rise)) rotateX(0) scale(1.015);box-shadow:1px 1px 2px rgba(8,24,105,.25)}
+.intro-photo-back::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--blue);opacity:0;transition:opacity 220ms ease}
+.intro-photo.is-cubed .intro-photo-back::before{opacity:1;transition-delay:1050ms}
+@media(prefers-reduced-motion:reduce){.portrait-cube,.intro-photo-back,.intro-photo-back::before{transition:none!important;transition-delay:0ms!important}}
+
+.intro-photo-flip::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.16),transparent 40%,rgba(2,13,74,.3) 100%);opacity:0;transition:opacity 450ms ease}
+.intro-photo.is-cubed .intro-photo-flip::after{opacity:1;transition-delay:650ms}
+@media(prefers-reduced-motion:reduce){.intro-photo-flip::after{transition:none}}

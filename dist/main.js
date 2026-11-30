@@ -29,25 +29,18 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
  const portrait=document.querySelector('.intro-photo');
  const mosaic=portrait?.querySelector('.intro-photo-back');
  if(!mosaic)return;
- const size=18,cells=[],fragment=document.createDocumentFragment();
- const occupied=Array.from({length:size},()=>Array(size).fill(false));
- const fits=(row,col,width,height)=>{
-  for(let y=row;y<row+height;y++)for(let x=col;x<col+width;x++)if(occupied[y][x])return false;
-  return true;
- };
+ const size=32,cells=[],fragment=document.createDocumentFragment();
  for(let row=0;row<size;row++)for(let col=0;col<size;col++){
-  if(occupied[row][col])continue;
+  const dx=(col+.5)/size-.5,dy=(row+.5)/size-.5;
+  if(Math.hypot(dx,dy)>.505)continue;
   const seed=(row*37+col*19+row*col*7+23)%97;
-  let width=Math.min(1+seed%4,size-col),height=Math.min(1+Math.floor(seed/4)%3,size-row);
-  while(!fits(row,col,width,height)){if(width>1)width--;else height--;}
-  for(let y=row;y<row+height;y++)for(let x=col;x<col+width;x++)occupied[y][x]=true;
   const cell=document.createElement('span');cell.className='portrait-cube';
-  cell.style.gridColumn=(col+1)+' / span '+width;
-  cell.style.gridRow=(row+1)+' / span '+height;
-  cell.style.setProperty('--cube-depth',(3+seed%7)+'px');
-  cell.style.setProperty('--cube-rise',(2+seed%14)+'px');
-  cell.style.setProperty('--cube-top','hsl(230 100% '+(54+seed%9)+'%)');
-  fragment.append(cell);cells.push({cell,row:row+(height-1)/2,col:col+(width-1)/2});
+  cell.style.gridColumn=(col+1)+' / span 1';
+  cell.style.gridRow=(row+1)+' / span 1';
+  cell.style.setProperty('--cube-depth',(1+seed%3)+'px');
+  cell.style.setProperty('--cube-rise',(1+seed%7)+'px');
+  cell.style.setProperty('--cube-top','hsl(230 100% '+(54+seed%7)+'%)');
+  fragment.append(cell);cells.push({cell,row,col,seed});
  }
  mosaic.append(fragment);
  portrait.addEventListener('pointerenter',event=>{
@@ -56,11 +49,28 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
   const x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
   const distances=[x,1-x,y,1-y],side=distances.indexOf(Math.min(...distances));
   const revealing=!portrait.classList.contains('is-cubed');
-  for(const {cell,row,col} of cells){
-   const depth=[col,size-1-col,row,size-1-row][side];
-   const jitter=(row*13+col*7)%7;
-   cell.style.transitionDelay=(depth*24+jitter*12)+'ms';
-  }
   portrait.classList.toggle('is-cubed',revealing);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const item of cells){
+   const {cell,row,col,seed}=item;
+   if(reduced){item.animation?.cancel();continue;}
+   const dx=(col+.5)/size-.5,dy=(row+.5)/size-.5;
+   const length=Math.hypot(dx,dy)||1;
+   const distance=rect.width*(.72+seed%11/100)-length*rect.width;
+   const scatterX=dx/length*distance,scatterY=dy/length*distance;
+   const turn=(seed%2?1:-1)*(25+seed%55),rise=1+seed%7;
+   const loose=`translate3d(${scatterX}px,${scatterY}px,${35+seed%50}px) rotateX(${turn}deg) rotateY(${-turn*.7}deg) rotateZ(${turn*.45}deg) scale(.65)`;
+   const near=`translate3d(${scatterX*.22}px,${scatterY*.22-8}px,${rise+25}px) rotateX(${turn*.18}deg) rotateY(${-turn*.12}deg) rotateZ(${turn*.08}deg) scale(.97)`;
+   const curvature=22*Math.sqrt(Math.max(0,1-4*(dx*dx+dy*dy)));
+   const settled=`translate3d(0,0,${rise+curvature}px) rotateX(${-dy*42}deg) rotateY(${dx*42}deg) rotateZ(0) scale(1.015)`;
+   let frames=[{transform:loose,opacity:0},{transform:near,opacity:1,offset:.57},{transform:`translate3d(0,-2px,${rise+3}px) scale(1.02)`,opacity:1,offset:.86},{transform:settled,opacity:1}];
+   if(!revealing)frames=frames.slice().reverse().map(({offset,...frame})=>frame);
+   if(item.animation?.playState==='running'){
+    const style=getComputedStyle(cell);frames[0]={transform:style.transform,opacity:style.opacity};
+   }
+   item.animation?.cancel();
+   const depth=[col,size-1-col,row,size-1-row][side];
+   item.animation=cell.animate(frames,{duration:780+seed%8*18,delay:depth*5+seed%5*12,easing:'cubic-bezier(.2,.65,.3,1)',fill:'both'});
+  }
  });
 })();
