@@ -24,53 +24,88 @@ document.querySelectorAll('.section-nav a[href^="#"]').forEach(link=>link.addEve
 // Preserve the selected research theme and anchor when switching languages.
 document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=()=>{const target=new URL(link.getAttribute('href'),location.href);target.search=location.search;target.hash=location.hash;link.href=target.pathname+target.search+target.hash;};update();window.addEventListener('hashchange',update);});
 
-// Each pointer entry toggles the portrait mosaic; leaving preserves its state.
+// A slow, reversible magnetic pixel field stays inside the original portrait.
 (()=>{
  const portrait=document.querySelector('.intro-photo');
- const mosaic=portrait?.querySelector('.intro-photo-back');
- if(!mosaic)return;
- const size=32,cells=[],fragment=document.createDocumentFragment();
- for(let row=0;row<size;row++)for(let col=0;col<size;col++){
-  const dx=(col+.5)/size-.5,dy=(row+.5)/size-.5;
-  if(Math.hypot(dx,dy)>.505)continue;
-  const seed=(row*37+col*19+row*col*7+23)%97;
-  const cell=document.createElement('span');cell.className='portrait-cube';
-  cell.style.gridColumn=(col+1)+' / span 1';
-  cell.style.gridRow=(row+1)+' / span 1';
-  cell.style.setProperty('--cube-depth',(1+seed%3)+'px');
-  cell.style.setProperty('--cube-rise',(1+seed%7)+'px');
-  cell.style.setProperty('--cube-top','hsl(230 100% '+(54+seed%7)+'%)');
-  fragment.append(cell);cells.push({cell,row,col,seed});
- }
- mosaic.append(fragment);
- portrait.addEventListener('pointerenter',event=>{
-  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
-  const rect=mosaic.getBoundingClientRect();
-  const x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
-  const distances=[x,1-x,y,1-y],side=distances.indexOf(Math.min(...distances));
-  const revealing=!portrait.classList.contains('is-cubed');
-  portrait.classList.toggle('is-cubed',revealing);
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for(const item of cells){
-   const {cell,row,col,seed}=item;
-   if(reduced){item.animation?.cancel();continue;}
-   const dx=(col+.5)/size-.5,dy=(row+.5)/size-.5;
-   const length=Math.hypot(dx,dy)||1;
-   const distance=rect.width*(.72+seed%11/100)-length*rect.width;
-   const scatterX=dx/length*distance,scatterY=dy/length*distance;
-   const turn=(seed%2?1:-1)*(25+seed%55),rise=1+seed%7;
-   const loose=`translate3d(${scatterX}px,${scatterY}px,${35+seed%50}px) rotateX(${turn}deg) rotateY(${-turn*.7}deg) rotateZ(${turn*.45}deg) scale(.65)`;
-   const near=`translate3d(${scatterX*.22}px,${scatterY*.22-8}px,${rise+25}px) rotateX(${turn*.18}deg) rotateY(${-turn*.12}deg) rotateZ(${turn*.08}deg) scale(.97)`;
-   const curvature=22*Math.sqrt(Math.max(0,1-4*(dx*dx+dy*dy)));
-   const settled=`translate3d(0,0,${rise+curvature}px) rotateX(${-dy*42}deg) rotateY(${dx*42}deg) rotateZ(0) scale(1.015)`;
-   let frames=[{transform:loose,opacity:0},{transform:near,opacity:1,offset:.57},{transform:`translate3d(0,-2px,${rise+3}px) scale(1.02)`,opacity:1,offset:.86},{transform:settled,opacity:1}];
-   if(!revealing)frames=frames.slice().reverse().map(({offset,...frame})=>frame);
-   if(item.animation?.playState==='running'){
-    const style=getComputedStyle(cell);frames[0]={transform:style.transform,opacity:style.opacity};
-   }
-   item.animation?.cancel();
-   const depth=[col,size-1-col,row,size-1-row][side];
-   item.animation=cell.animate(frames,{duration:780+seed%8*18,delay:depth*5+seed%5*12,easing:'cubic-bezier(.2,.65,.3,1)',fill:'both'});
-  }
+ const layer=portrait?.querySelector('.intro-photo-back');
+ if(!layer)return;
+ const canvas=document.createElement('canvas');layer.append(canvas);
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ let seed=7319;
+ const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const particles=Array.from({length:2100},()=>{
+  const angle=random()*Math.PI*2,radius=Math.sqrt(random());
+  return {x:Math.cos(angle)*radius,y:Math.sin(angle)*radius,size:1.4+random()*4.5,turn:(random()-.5)*.7,edge:random()*Math.PI*2,tone:random(),drift:random()};
  });
+ let width=340,frame=0,last=0,enteredAt=0,inside=false,progress=0,target=0;
+ let direction={x:1,y:0},pointer={x:-1,y:0},magnet={x:-1,y:0};
+ const clamp=value=>Math.max(0,Math.min(1,value));
+ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw);};
+ const resize=()=>{
+  width=portrait.querySelector('.intro-photo-flip').getBoundingClientRect().width;
+  const ratio=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(width*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);schedule();
+ };
+ function draw(now){
+  frame=0;const dt=Math.min(50,last?now-last:16);last=now;
+  const held=inside&&now-enteredAt<180;
+  const goal=held?0:target,blend=reduced()?1:1-Math.exp(-dt/480);
+  progress+=(goal-progress)*blend;
+  magnet.x+=(pointer.x-magnet.x)*(reduced()?1:1-Math.exp(-dt/260));
+  magnet.y+=(pointer.y-magnet.y)*(reduced()?1:1-Math.exp(-dt/260));
+  if(Math.abs(goal-progress)<.0008)progress=goal;
+  ctx.clearRect(0,0,width,width);
+  const radius=width/2,scale=width/340;
+  if(progress>.001){
+   ctx.save();ctx.beginPath();ctx.arc(radius,radius,radius,0,Math.PI*2);ctx.clip();
+   // A broken, noisy edge fills the small spaces behind the assembled pixels.
+   ctx.save();ctx.translate(radius,radius);ctx.rotate(Math.atan2(direction.y,direction.x));
+   ctx.fillStyle='#234bff';
+   const frontier=(progress*2-1)*radius;
+   for(let y=-radius;y<radius;y+=3*scale){
+    const noise=(Math.sin(y/(26*scale))*20+Math.sin(y/(11*scale))*8+Math.sin(y*1.71)*3)*scale;
+    ctx.fillRect(-radius,y,Math.max(0,frontier+radius-15*scale+noise),3*scale+.5);
+   }
+   ctx.restore();
+   for(const p of particles){
+    const depth=(p.x*direction.x+p.y*direction.y+1)/2+(Math.sin(p.y*15+p.x*5)+Math.sin(p.x*23-p.y*7))*.023;
+    const assembly=clamp((progress-depth+.035)/.16);
+    if(assembly===0)continue;
+    const flight=(1-assembly)*(1-assembly);
+    // Fragments start at several inner edges, then curve towards their destination.
+    const sx=Math.cos(p.edge)*.98,sy=Math.sin(p.edge)*.98;
+    const proximity=Math.exp(-((p.x-magnet.x)**2+(p.y-magnet.y)**2)/.2)*.2*assembly;
+    const x=(sx*flight+p.x*(1-flight)+(magnet.x-p.x)*proximity)*radius;
+    const y=(sy*flight+p.y*(1-flight)+(magnet.y-p.y)*proximity)*radius;
+    const size=p.size*scale*(.65+.35*assembly);
+    ctx.save();ctx.translate(radius+x,radius+y);ctx.rotate(p.turn*(1+.7*flight));
+    ctx.globalAlpha=assembly;
+    ctx.fillStyle=p.tone<.22?'#4968ff':p.tone>.8?'#1839d4':'#234bff';
+    ctx.fillRect(-size/2,-size/2,size,size);
+    if(size>3){ctx.fillStyle='rgba(10,27,113,.35)';ctx.fillRect(size/2-.7,-size/2,.7,size);}
+    ctx.restore();
+   }
+   ctx.restore();
+  }
+  if(held||Math.abs(goal-progress)>.0008||Math.hypot(pointer.x-magnet.x,pointer.y-magnet.y)>.002)schedule();
+  else last=0;
+ }
+ const move=event=>{
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  const rect=canvas.getBoundingClientRect();
+  const point={x:(event.clientX-rect.left)/rect.width*2-1,y:(event.clientY-rect.top)/rect.height*2-1};
+  if(Math.hypot(point.x,point.y)>1){inside=false;target=0;schedule();return;}
+  if(!inside){
+   inside=true;enteredAt=performance.now();
+   const length=Math.hypot(point.x,point.y)||1;
+   direction={x:-point.x/length,y:-point.y/length};
+   if(length<.05)direction={x:1,y:0};
+  }
+  pointer=point;target=clamp((point.x*direction.x+point.y*direction.y+1)/2*1.12);schedule();
+ };
+ portrait.addEventListener('pointerenter',move);portrait.addEventListener('pointermove',move);
+ portrait.addEventListener('pointerleave',()=>{inside=false;target=0;schedule();});
+ new ResizeObserver(resize).observe(portrait);resize();
 })();
