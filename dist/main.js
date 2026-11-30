@@ -42,7 +42,7 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
  const clamp=value=>Math.max(0,Math.min(1,value));
  const desktop=matchMedia('(min-width: 1024px) and (hover:hover) and (pointer:fine)');
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
- const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw);};
+ const schedule=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(draw);};
  const resize=()=>{
   width=portrait.querySelector('.intro-photo-flip').getBoundingClientRect().width;
   const ratio=Math.min(devicePixelRatio||1,2);
@@ -59,6 +59,7 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
   if(Math.abs(goal-progress)<.0008)progress=goal;
   ctx.clearRect(0,0,width,width);
   const radius=width/2,scale=width/340;
+  const living=desktop.matches&&!reduced(),time=now/1000;
   if(progress>.001){
    ctx.save();ctx.beginPath();ctx.arc(radius,radius,radius,0,Math.PI*2);ctx.clip();
    // A broken, noisy edge fills the small spaces behind the assembled pixels.
@@ -78,10 +79,16 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
     // Fragments start at several inner edges, then curve towards their destination.
     const sx=Math.cos(p.edge)*.98,sy=Math.sin(p.edge)*.98;
     const proximity=Math.exp(-((p.x-magnet.x)**2+(p.y-magnet.y)**2)/.2)*.2*assembly;
-    const x=(sx*flight+p.x*(1-flight)+(magnet.x-p.x)*proximity)*radius;
-    const y=(sy*flight+p.y*(1-flight)+(magnet.y-p.y)*proximity)*radius;
+    // Each fragment breathes at its own slow rhythm, even when the pointer rests.
+    const phase=p.drift*Math.PI*2;
+    const sway=living?scale*assembly*(.6+p.tone*.9):0;
+    const dx=Math.sin(time*(.48+p.drift*.27)+phase)*sway;
+    const dy=Math.cos(time*(.37+p.tone*.24)+phase*1.7)*sway;
+    const turn=living?Math.sin(time*.42+phase)*.07*assembly:0;
+    const x=dx+(sx*flight+p.x*(1-flight)+(magnet.x-p.x)*proximity)*radius;
+    const y=dy+(sy*flight+p.y*(1-flight)+(magnet.y-p.y)*proximity)*radius;
     const size=p.size*scale*(.65+.35*assembly);
-    ctx.save();ctx.translate(radius+x,radius+y);ctx.rotate(p.turn*(1+.7*flight));
+    ctx.save();ctx.translate(radius+x,radius+y);ctx.rotate(p.turn*(1+.7*flight)+turn);
     ctx.globalAlpha=assembly;
     ctx.fillStyle=p.tone<.22?'#4968ff':p.tone>.8?'#1839d4':'#234bff';
     ctx.fillRect(-size/2,-size/2,size,size);
@@ -90,7 +97,7 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
    }
    ctx.restore();
   }
-  if(held||Math.abs(goal-progress)>.0008||Math.hypot(pointer.x-magnet.x,pointer.y-magnet.y)>.002)schedule();
+  if((living&&inside&&progress>.001)||held||Math.abs(goal-progress)>.0008||Math.hypot(pointer.x-magnet.x,pointer.y-magnet.y)>.002)schedule();
   else last=0;
  }
  const move=event=>{
@@ -109,5 +116,9 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
  desktop.addEventListener('change',()=>{if(!desktop.matches){inside=false;target=0;progress=0;last=0;cancelAnimationFrame(frame);frame=0;ctx.clearRect(0,0,width,width);}});
  portrait.addEventListener('pointerenter',move);portrait.addEventListener('pointermove',move);
  portrait.addEventListener('pointerleave',()=>{inside=false;target=0;schedule();});
+ document.addEventListener('visibilitychange',()=>{
+  cancelAnimationFrame(frame);frame=0;last=0;
+  if(!document.hidden)schedule();
+ });
  new ResizeObserver(resize).observe(portrait);resize();
 })();
