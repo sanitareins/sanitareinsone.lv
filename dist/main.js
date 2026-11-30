@@ -40,6 +40,7 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
  let width=340,frame=0,last=0,enteredAt=0,inside=false,progress=0,target=0;
  let direction={x:1,y:0},pointer={x:-1,y:0},magnet={x:-1,y:0};
  const clamp=value=>Math.max(0,Math.min(1,value));
+ const desktop=matchMedia('(min-width: 1024px) and (hover:hover) and (pointer:fine)');
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw);};
  const resize=()=>{
@@ -93,7 +94,7 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
   else last=0;
  }
  const move=event=>{
-  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  if(!desktop.matches)return;
   const rect=canvas.getBoundingClientRect();
   const point={x:(event.clientX-rect.left)/rect.width*2-1,y:(event.clientY-rect.top)/rect.height*2-1};
   if(Math.hypot(point.x,point.y)>1){inside=false;target=0;schedule();return;}
@@ -105,6 +106,7 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
   }
   pointer=point;target=clamp((point.x*direction.x+point.y*direction.y+1)/2*1.12);schedule();
  };
+ desktop.addEventListener('change',()=>{if(!desktop.matches){inside=false;target=0;progress=0;last=0;cancelAnimationFrame(frame);frame=0;ctx.clearRect(0,0,width,width);}});
  portrait.addEventListener('pointerenter',move);portrait.addEventListener('pointermove',move);
  portrait.addEventListener('pointerleave',()=>{inside=false;target=0;schedule();});
  new ResizeObserver(resize).observe(portrait);resize();

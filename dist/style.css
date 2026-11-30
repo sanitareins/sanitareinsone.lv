@@ -354,3 +354,5 @@ h2{font-size:clamp(32px,3.6vw,46px);line-height:1.15;letter-spacing:-.035em}.sec
 .intro-photo-flip{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;isolation:isolate}
 .intro-photo-back{position:absolute;inset:0;display:block;pointer-events:none;overflow:hidden;border-radius:50%}
 .intro-photo-back canvas{display:block;width:100%;height:100%}
+
+@media(max-width:1023px),(hover:none),(pointer:coarse){.intro-photo-back{display:none}}
