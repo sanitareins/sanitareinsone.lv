@@ -350,8 +350,12 @@ h2{font-size:clamp(32px,3.6vw,46px);line-height:1.15;letter-spacing:-.035em}.sec
 
 .meeting-year-group>summary>.meeting-year{flex:1}
 
-/* A partial blue wash follows the pointer while keeping the portrait visible. */
-.intro-photo-flip{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;isolation:isolate}
-.intro-photo-back{position:absolute;pointer-events:none;width:96%;height:96%;left:var(--portrait-x,50%);top:var(--portrait-y,50%);border-radius:50%;background:radial-gradient(circle,rgba(35,75,255,.97) 0%,rgba(35,75,255,.8) 28%,rgba(35,75,255,.28) 52%,transparent 72%);mix-blend-mode:multiply;opacity:0;transform:translate(-50%,-50%) scale(.8);transition:opacity 450ms ease,transform 700ms cubic-bezier(.22,.61,.36,1),left 180ms ease-out,top 180ms ease-out}
-@media(hover:hover) and (pointer:fine){.intro-photo:hover .intro-photo-back{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-@media(prefers-reduced-motion:reduce){.intro-photo-back{transition:none}}
+/* A persistent blue cube mosaic toggles on each pointer entry. */
+.intro-photo-flip{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;isolation:isolate;perspective:900px}
+.intro-photo-back{position:absolute;inset:0;display:grid;grid-template-columns:repeat(18,minmax(0,1fr));grid-template-rows:repeat(18,minmax(0,1fr));pointer-events:none}
+.portrait-cube{position:relative;display:block;opacity:0;background:linear-gradient(135deg,#4568ff,var(--blue));transform:translateY(-14px) rotateX(65deg) scale(.6);transform-origin:50% 70%;transition:opacity 280ms ease,transform 480ms cubic-bezier(.2,.65,.25,1)}
+.portrait-cube::before,.portrait-cube::after{content:"";position:absolute;inset:0;pointer-events:none}
+.portrait-cube::before{background:#152fb6;clip-path:polygon(78% 0,100% 22%,100% 100%,78% 78%)}
+.portrait-cube::after{background:#1c3bda;clip-path:polygon(0 78%,78% 78%,100% 100%,22% 100%)}
+.intro-photo.is-cubed .portrait-cube{opacity:1;transform:translateY(0) rotateX(0) scale(1.015)}
+@media(prefers-reduced-motion:reduce){.portrait-cube{transition:none!important;transition-delay:0ms!important}}

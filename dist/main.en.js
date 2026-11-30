@@ -24,18 +24,28 @@ document.querySelectorAll('.section-nav a[href^="#"]').forEach(link=>link.addEve
 // Preserve the selected research theme and anchor when switching languages.
 document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=()=>{const target=new URL(link.getAttribute('href'),location.href);target.search=location.search;target.hash=location.hash;link.href=target.pathname+target.search+target.hash;};update();window.addEventListener('hashchange',update);});
 
-// Let the blue wash enter from the pointer's side and follow it within the portrait.
+// Each pointer entry toggles the portrait mosaic; leaving preserves its state.
 (()=>{
  const portrait=document.querySelector('.intro-photo');
- if(!portrait)return;
- const update=event=>{
+ const mosaic=portrait?.querySelector('.intro-photo-back');
+ if(!mosaic)return;
+ const size=18,cells=[],fragment=document.createDocumentFragment();
+ for(let row=0;row<size;row++)for(let col=0;col<size;col++){
+  const cell=document.createElement('span');cell.className='portrait-cube';
+  fragment.append(cell);cells.push({cell,row,col});
+ }
+ mosaic.append(fragment);
+ portrait.addEventListener('pointerenter',event=>{
   if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
-  const rect=portrait.querySelector('.intro-photo-flip').getBoundingClientRect();
-  const x=Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100));
-  const y=Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100));
-  portrait.style.setProperty('--portrait-x',x+'%');
-  portrait.style.setProperty('--portrait-y',y+'%');
- };
- portrait.addEventListener('pointerenter',update);
- portrait.addEventListener('pointermove',update);
+  const rect=mosaic.getBoundingClientRect();
+  const x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
+  const distances=[x,1-x,y,1-y],side=distances.indexOf(Math.min(...distances));
+  const revealing=!portrait.classList.contains('is-cubed');
+  for(const {cell,row,col} of cells){
+   const depth=[col,size-1-col,row,size-1-row][side];
+   const jitter=(row*13+col*7)%7;
+   cell.style.transitionDelay=(depth*24+jitter*12)+'ms';
+  }
+  portrait.classList.toggle('is-cubed',revealing);
+ });
 })();
