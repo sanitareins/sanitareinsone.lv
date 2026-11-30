@@ -30,9 +30,24 @@ document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=
  const mosaic=portrait?.querySelector('.intro-photo-back');
  if(!mosaic)return;
  const size=18,cells=[],fragment=document.createDocumentFragment();
+ const occupied=Array.from({length:size},()=>Array(size).fill(false));
+ const fits=(row,col,width,height)=>{
+  for(let y=row;y<row+height;y++)for(let x=col;x<col+width;x++)if(occupied[y][x])return false;
+  return true;
+ };
  for(let row=0;row<size;row++)for(let col=0;col<size;col++){
+  if(occupied[row][col])continue;
+  const seed=(row*37+col*19+row*col*7+23)%97;
+  let width=Math.min(1+seed%4,size-col),height=Math.min(1+Math.floor(seed/4)%3,size-row);
+  while(!fits(row,col,width,height)){if(width>1)width--;else height--;}
+  for(let y=row;y<row+height;y++)for(let x=col;x<col+width;x++)occupied[y][x]=true;
   const cell=document.createElement('span');cell.className='portrait-cube';
-  fragment.append(cell);cells.push({cell,row,col});
+  cell.style.gridColumn=(col+1)+' / span '+width;
+  cell.style.gridRow=(row+1)+' / span '+height;
+  cell.style.setProperty('--cube-depth',(3+seed%7)+'px');
+  cell.style.setProperty('--cube-rise',(2+seed%14)+'px');
+  cell.style.setProperty('--cube-top','hsl(230 100% '+(54+seed%9)+'%)');
+  fragment.append(cell);cells.push({cell,row:row+(height-1)/2,col:col+(width-1)/2});
  }
  mosaic.append(fragment);
  portrait.addEventListener('pointerenter',event=>{
