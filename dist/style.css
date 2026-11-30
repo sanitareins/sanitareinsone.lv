@@ -349,3 +349,11 @@ h2{font-size:clamp(32px,3.6vw,46px);line-height:1.15;letter-spacing:-.035em}.sec
 .graph-unit--static .graph-unit-button{cursor:default}.graph-unit--static .graph-unit-meta,.graph-unit:has(.graph-project-link) .graph-unit-meta{display:block;-webkit-line-clamp:unset;overflow:visible}.graph-detail-top>button[data-close-detail]{display:grid;place-items:center;width:36px;height:36px;padding:6px;border:0;border-radius:50%;cursor:pointer}.graph-detail-top>button[data-close-detail]:hover{background:#eee;color:#234bff}
 
 .meeting-year-group>summary>.meeting-year{flex:1}
+
+/* The original photo gently flips to a blue reverse on pointer hover. */
+.intro-photo{perspective:1000px}
+.intro-photo-flip{position:relative;width:100%;aspect-ratio:1;transform-style:preserve-3d;transition:transform 800ms cubic-bezier(.22,.61,.36,1)}
+.intro-photo-flip>.intro-photo-crop,.intro-photo-back{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.intro-photo-back{position:absolute;inset:0;display:block;border-radius:50%;background:var(--blue);transform:rotateY(180deg)}
+@media(hover:hover) and (pointer:fine){.intro-photo:hover .intro-photo-flip{transform:rotateY(180deg)}}
+@media(prefers-reduced-motion:reduce){.intro-photo-flip{transition:none}}
