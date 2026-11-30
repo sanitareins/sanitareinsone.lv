@@ -350,10 +350,8 @@ h2{font-size:clamp(32px,3.6vw,46px);line-height:1.15;letter-spacing:-.035em}.sec
 
 .meeting-year-group>summary>.meeting-year{flex:1}
 
-/* The original photo gently flips to a blue reverse on pointer hover. */
-.intro-photo{perspective:1000px}
-.intro-photo-flip{position:relative;width:100%;aspect-ratio:1;transform-style:preserve-3d;transition:transform 800ms cubic-bezier(.22,.61,.36,1)}
-.intro-photo-flip>.intro-photo-crop,.intro-photo-back{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.intro-photo-back{position:absolute;inset:0;display:block;border-radius:50%;background:var(--blue);transform:rotateY(180deg)}
-@media(hover:hover) and (pointer:fine){.intro-photo:hover .intro-photo-flip{transform:rotateY(180deg)}}
-@media(prefers-reduced-motion:reduce){.intro-photo-flip{transition:none}}
+/* A partial blue wash follows the pointer while keeping the portrait visible. */
+.intro-photo-flip{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;isolation:isolate}
+.intro-photo-back{position:absolute;pointer-events:none;width:96%;height:96%;left:var(--portrait-x,50%);top:var(--portrait-y,50%);border-radius:50%;background:radial-gradient(circle,rgba(35,75,255,.97) 0%,rgba(35,75,255,.8) 28%,rgba(35,75,255,.28) 52%,transparent 72%);mix-blend-mode:multiply;opacity:0;transform:translate(-50%,-50%) scale(.8);transition:opacity 450ms ease,transform 700ms cubic-bezier(.22,.61,.36,1),left 180ms ease-out,top 180ms ease-out}
+@media(hover:hover) and (pointer:fine){.intro-photo:hover .intro-photo-back{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.intro-photo-back{transition:none}}

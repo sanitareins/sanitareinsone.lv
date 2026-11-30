@@ -23,3 +23,19 @@ document.querySelectorAll('.section-nav a[href^="#"]').forEach(link=>link.addEve
 
 // Preserve the selected research theme and anchor when switching languages.
 document.querySelectorAll('[data-language-switch]').forEach(link=>{const update=()=>{const target=new URL(link.getAttribute('href'),location.href);target.search=location.search;target.hash=location.hash;link.href=target.pathname+target.search+target.hash;};update();window.addEventListener('hashchange',update);});
+
+// Let the blue wash enter from the pointer's side and follow it within the portrait.
+(()=>{
+ const portrait=document.querySelector('.intro-photo');
+ if(!portrait)return;
+ const update=event=>{
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  const rect=portrait.querySelector('.intro-photo-flip').getBoundingClientRect();
+  const x=Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100));
+  const y=Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100));
+  portrait.style.setProperty('--portrait-x',x+'%');
+  portrait.style.setProperty('--portrait-y',y+'%');
+ };
+ portrait.addEventListener('pointerenter',update);
+ portrait.addEventListener('pointermove',update);
+})();
